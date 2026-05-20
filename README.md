@@ -29,8 +29,7 @@ Or pass the key directly in your MCP client config (see below).
 
 ## MCP Client Setup
 
-Add to your MCP client config. The key goes in the `env` block — never in the
-args.
+Add to your MCP client config. The key goes in the `env` block, not in the args.
 
 ### Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`)
 
@@ -75,7 +74,7 @@ Check the abuse reputation of an IP address.
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `ip` | string | required | IPv4 or IPv6 address |
-| `max_age_in_days` | int | 30 | How far back to look for reports (1–365) |
+| `max_age_in_days` | int | 30 | How far back to look for reports (1-365) |
 | `verbose` | bool | true | Include individual report details |
 
 Returns: abuse confidence score, risk tier, total reports, country, ISP, usage
@@ -91,9 +90,9 @@ type, and a plain-English summary. Private and reserved IPs are rejected.
 
 ## Roadmap
 
-- `report_ip` — submit abuse reports (requires `ABUSEIPDB_ENABLE_WRITE_TOOLS=true`)
-- `get_blacklist` — retrieve the current AbuseIPDB blacklist
-- `bulk_check` — check multiple IPs in one call
+- `report_ip` - submit abuse reports (requires `ABUSEIPDB_ENABLE_WRITE_TOOLS=true`)
+- `get_blacklist` - retrieve the current AbuseIPDB blacklist
+- `bulk_check` - check multiple IPs in one call
 - Hosted Streamable HTTP transport for remote/team use
 - Investigation prompts: `investigate_ip`, `bulk_triage`, `report_from_logs`
 
@@ -103,7 +102,7 @@ type, and a plain-English summary. Private and reserved IPs are rejected.
 |---|---|
 | `ABUSEIPDB_API_KEY not set` | Add the key to your MCP client `env` config |
 | `Invalid IP address` | CIDR ranges, hostnames, and private IPs are not accepted |
-| `429 Too Many Requests` | Daily quota reached — resets at midnight UTC |
+| `429 Too Many Requests` | Daily quota reached, resets at midnight UTC |
 | No output in client | Check that logs go to stderr, not stdout |
 
 ## License
