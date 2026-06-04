@@ -1,0 +1,59 @@
+[project]
+name = "abuseipdb-mcp"
+version = "0.1.0"
+description = "Official AbuseIPDB MCP server — check IP reputation from MCP clients"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "AbuseIPDB" }]
+keywords = ["mcp", "abuseipdb", "security", "threat-intelligence", "ip-reputation"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Typing :: Typed",
+]
+dependencies = [
+    "httpx>=0.28.1",
+    "mcp>=1.27.1",
+    "pydantic>=2.13.4",
+]
+
+[project.scripts]
+abuseipdb-mcp = "abuseipdb_mcp.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/AbuseIPDB/abuseipdb-mcp"
+Documentation = "https://github.com/AbuseIPDB/abuseipdb-mcp#readme"
+Repository = "https://github.com/AbuseIPDB/abuseipdb-mcp"
+Issues = "https://github.com/AbuseIPDB/abuseipdb-mcp/issues"
+
+[build-system]
+requires = ["uv_build>=0.11.6,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+    "respx>=0.23.1",
+    "ruff>=0.15.13",
+]
+
+[tool.uv]
+package = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
