@@ -37,24 +37,26 @@ Rules:
 
 ## Required Client Config Examples
 
-README should include copy/paste examples for:
+Documented in [mcp-client-setup.md](mcp-client-setup.md) with templates in
+[examples/mcp/](../examples/mcp/):
 
 - Claude Desktop
 - Claude Code
 - Cursor
-- Generic STDIO MCP client
+- OpenAI Codex
+- GitHub Copilot (VS Code)
 
-Add VS Code/Windsurf/Goose/Cline examples after V1, once exact current config
-formats are verified.
+Add Windsurf/Goose/Cline examples after verified.
 
 ## Compatibility Test Matrix
 
 | Client | V1 Requirement | Status |
 |---|---|---|
-| Claude Desktop | Server starts, `check_ip` appears, tool call works | Planned |
-| Claude Code | Server starts, `check_ip` appears, tool call works | Planned |
-| Cursor | Server starts, `check_ip` appears, tool call works | Planned |
-| VS Code MCP | Config documented after verified | Planned |
+| Claude Desktop | Server starts, `check_ip` appears, tool call works | Documented |
+| Claude Code | Server starts, `check_ip` appears, tool call works | Documented |
+| Cursor | Server starts, `check_ip` appears, tool call works | Verified |
+| VS Code / Copilot | Config documented | Documented |
+| OpenAI Codex | Config documented | Documented |
 | Windsurf | Config documented after verified | Planned |
 | Goose | Config documented after verified | Planned |
 | Cline | Config documented after verified | Planned |

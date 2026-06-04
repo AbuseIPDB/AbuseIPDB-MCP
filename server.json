@@ -1,0 +1,57 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.abuseipdb/abuseipdb-mcp",
+  "title": "AbuseIPDB",
+  "description": "Official AbuseIPDB MCP server for IP reputation checks (read-only V1).",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AbuseIPDB/abuseipdb-mcp"
+  },
+  "homepage": "https://www.abuseipdb.com/",
+  "documentation": "https://github.com/AbuseIPDB/abuseipdb-mcp#readme",
+  "support": "https://github.com/AbuseIPDB/abuseipdb-mcp/issues",
+  "icons": [
+    {
+      "src": "https://www.abuseipdb.com/favicon.ico",
+      "mimeType": "image/x-icon"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "abuseipdb-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ABUSEIPDB_API_KEY",
+          "description": "AbuseIPDB API key from https://www.abuseipdb.com/account/api",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "containers": [
+    {
+      "registryType": "docker",
+      "identifier": "abuseipdb/abuseipdb-mcp",
+      "tag": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ABUSEIPDB_API_KEY",
+          "description": "AbuseIPDB API key",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

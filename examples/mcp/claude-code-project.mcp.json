@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "abuseipdb": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${CLAUDE_PROJECT_DIR}",
+        "abuseipdb-mcp"
+      ],
+      "env": {
+        "ABUSEIPDB_API_KEY": "${ABUSEIPDB_API_KEY}"
+      }
+    }
+  }
+}

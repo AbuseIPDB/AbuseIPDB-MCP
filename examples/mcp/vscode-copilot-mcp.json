@@ -1,0 +1,15 @@
+{
+  "servers": {
+    "abuseipdb": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${workspaceFolder}",
+        "abuseipdb-mcp"
+      ],
+      "envFile": "${workspaceFolder}/.env"
+    }
+  }
+}

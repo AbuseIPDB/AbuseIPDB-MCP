@@ -13,9 +13,15 @@ other MCP-compatible AI client.
 ## Install
 
 ```bash
-git clone https://github.com/AbuseIPDB/AbuseIPDB-MCP.git
-cd AbuseIPDB-MCP
+git clone https://github.com/AbuseIPDB/abuseipdb-mcp.git
+cd abuseipdb-mcp
 uv sync
+```
+
+Or install from PyPI when published:
+
+```bash
+uv tool install abuseipdb-mcp
 ```
 
 ## Configuration
@@ -27,43 +33,59 @@ cp .env.example .env
 
 Or pass the key directly in your MCP client config (see below).
 
+## Run locally
+
+```bash
+export ABUSEIPDB_API_KEY=your_key_here
+uv run python -m abuseipdb_mcp
+# or
+uv run abuseipdb-mcp
+```
+
+The server uses STDIO transport. Do not pipe logs to stdout; diagnostic output goes to stderr.
+
+### Docker
+
+```bash
+docker build -t abuseipdb-mcp:local .
+docker run --rm -i -e ABUSEIPDB_API_KEY=your_key_here abuseipdb-mcp:local
+```
+
+## V1 scope
+
+- **Included:** STDIO MCP server, `check_ip` tool, AbuseIPDB API v2 `/check`, input validation, structured errors, unit tests.
+- **Not included (planned):** `report_ip`, `get_blacklist`, `bulk_check`, hosted HTTP transport, investigation prompts/skills.
+
 ## MCP Client Setup
 
-Add to your MCP client config. The key goes in the `env` block, not in the args.
+Copy-paste configs and per-client steps:
 
-### Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`)
+- **[docs/mcp-client-setup.md](docs/mcp-client-setup.md)** — Cursor, Claude Desktop, Claude Code, OpenAI Codex, GitHub Copilot (VS Code)
+- **[examples/mcp/](examples/mcp/)** — JSON/TOML templates (replace `/path/to/abuseipdb-mcp` and API key)
+
+Quick reference (`mcpServers` shape — Cursor, Claude Desktop, Claude Code):
 
 ```json
 {
   "mcpServers": {
     "abuseipdb": {
       "command": "uv",
-      "args": ["run", "--directory", "/path/to/AbuseIPDB-MCP", "abuseipdb-mcp"],
+      "args": ["run", "--directory", "/path/to/abuseipdb-mcp", "abuseipdb-mcp"],
       "env": { "ABUSEIPDB_API_KEY": "your_key_here" }
     }
   }
 }
 ```
 
-### Cursor / VS Code (`.cursor/mcp.json` or `.vscode/mcp.json`)
+| Client | Config location |
+|--------|-----------------|
+| **Cursor** | `~/.cursor/mcp.json` or `.cursor/mcp.json` |
+| **Claude Desktop** | `~/.config/Claude/claude_desktop_config.json` (Linux), see doc for macOS/Windows |
+| **Claude Code** | `claude mcp add …` or project `.mcp.json` |
+| **Codex** | `~/.codex/config.toml` — see [examples/mcp/codex-config.toml](examples/mcp/codex-config.toml) |
+| **Copilot (VS Code)** | `.vscode/mcp.json` — see [examples/mcp/vscode-copilot-mcp.json](examples/mcp/vscode-copilot-mcp.json) |
 
-```json
-{
-  "servers": {
-    "abuseipdb": {
-      "command": "uv",
-      "args": ["run", "--directory", "/path/to/AbuseIPDB-MCP", "abuseipdb-mcp"],
-      "env": { "ABUSEIPDB_API_KEY": "your_key_here" }
-    }
-  }
-}
-```
-
-### Claude Code
-
-```bash
-claude mcp add abuseipdb -- uv run --directory /path/to/AbuseIPDB-MCP abuseipdb-mcp
-```
+Put the API key in the client `env` block, `envFile`, or a prompt input — not in `args`. Do not commit real keys.
 
 ## Available Tools
 
