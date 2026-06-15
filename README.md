@@ -53,7 +53,7 @@ docker run --rm -i -e ABUSEIPDB_API_KEY=your_key_here abuseipdb-mcp:local
 
 ## V1 scope
 
-- **Included:** STDIO MCP server, `check_ip` tool, AbuseIPDB API v2 `/check`, input validation, structured errors, unit tests.
+- **Included:** STDIO MCP server, `check_ip` and `bulk_check` tools, AbuseIPDB API v2 `/check`, input validation, structured errors, unit tests.
 - **Not included (planned):** `report_ip`, `get_blacklist`, hosted HTTP transport, investigation prompts/skills.
 
 ## MCP Client Setup
@@ -101,6 +101,18 @@ Check the abuse reputation of an IP address.
 
 Returns: abuse confidence score, risk tier, total reports, country, ISP, usage
 type, and a plain-English summary. Private and reserved IPs are rejected.
+
+### `bulk_check`
+
+Check multiple IP addresses in one call.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `ips` | list[string] | required | IPv4 or IPv6 addresses (max 100 per call) |
+| `max_age_in_days` | int | 30 | How far back to look for reports (1-365) |
+
+Returns per-IP results plus a summary with risk-tier counts. Invalid inputs are
+reported per item without aborting the batch. Duplicate IPs are deduplicated.
 
 ## Safety
 

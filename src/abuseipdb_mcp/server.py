@@ -7,7 +7,7 @@ import logging
 from mcp.server.fastmcp import FastMCP
 
 from abuseipdb_mcp import deps
-from abuseipdb_mcp.tools import check
+from abuseipdb_mcp.tools import bulk, check
 
 # STDERR only — stdout is reserved for MCP JSON-RPC messages.
 logging.basicConfig(
@@ -17,8 +17,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 INSTRUCTIONS = (
-    "AbuseIPDB MCP server (read-only). Use check_ip to look up IP reputation. "
-    "A confidence score of 0 with zero reports "
+    "AbuseIPDB MCP server (read-only). Use check_ip for a single IP or "
+    "bulk_check for multiple IPs. A confidence score of 0 with zero reports "
     "means no reports in the window, not a guarantee the IP is safe."
 )
 
@@ -31,6 +31,7 @@ def create_server() -> FastMCP:
     """
     mcp = FastMCP("abuseipdb", instructions=INSTRUCTIONS)
     check.register(mcp)
+    bulk.register(mcp)
     return mcp
 
 
