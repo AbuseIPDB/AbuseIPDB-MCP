@@ -32,25 +32,86 @@ more important for discovery than PyPI.
 
 ### Official MCP Registry
 
-Status: planned.
+Status: `server.json` drafted at repo root; not yet published.
 
-Purpose: canonical MCP discovery.
+Purpose: canonical MCP discovery. Many directories (GitHub MCP Registry,
+mcpdirectory.app, others) now index FROM the official registry automatically,
+so this is the single highest-leverage listing.
 
-Special file/format:
+Verified process (June 2026 — modelcontextprotocol.io/registry/quickstart):
 
-- `server.json` at the repository root.
-- Must follow the current official MCP Registry schema at submission time.
-- Should point to the package/install sources such as PyPI, Docker, GitHub, or a
-  remote server URL.
+1. Publish the code artifact first: PyPI package and/or Docker image. The
+   registry stores metadata only.
+2. Prove ownership:
+   - PyPI: add `mcp-name: io.github.abuseipdb/abuseipdb-mcp` to the README
+     (can be inside an HTML comment; must match `server.json` `name`).
+   - Docker/OCI: add
+     `LABEL io.modelcontextprotocol.server.name="io.github.abuseipdb/abuseipdb-mcp"`
+     to the Dockerfile. Supported registries: Docker Hub, GHCR, and others.
+3. `mcp-publisher login github` (or `github-oidc` in Actions) then
+   `mcp-publisher publish` with the repo-root `server.json`.
+4. Automate in the release GitHub Action so every tag republishes both PyPI
+   and registry metadata (GitHub blog has a reference workflow using
+   `mcp-publisher login github-oidc`).
 
 Tasks:
 
-- [ ] Add valid `server.json` metadata.
-- [ ] Include source repository URL, package install method, version, and
-  supported transport.
-- [ ] Confirm latest official schema before submission.
-- [ ] Submit once V1 is installable and tested.
+- [ ] Add `mcp-name:` comment to README before first PyPI publish.
+- [ ] Add `io.modelcontextprotocol.server.name` label to Dockerfile.
+- [ ] Validate `server.json` against the current schema (it is on the
+  2025-12-11 schema; re-check at submission).
+- [ ] Publish via `mcp-publisher` after V1 is on PyPI.
+- [ ] Add registry publish step to the release workflow.
 - [ ] Verify listing points to official AbuseIPDB-owned repo/package.
+
+### Client-native directories and one-click installs
+
+What "one click" means per client, verified June 2026. For a local STDIO
+server with an API key, the realistic best UX everywhere is: one-click
+config-prefill + the user pastes their API key once.
+
+- **Cursor**: supports an "Add to Cursor" install button/deeplink
+  (`cursor://anysphere.cursor-deeplink/mcp/install?name=abuseipdb&config=<base64>`)
+  that opens Cursor with the `mcpServers` config prefilled. Add the official
+  button (badge) to the README. Cursor also maintains a directory of MCP
+  servers (cursor.com/mcp) — check the submission process and submit.
+- **Claude Desktop / claude.ai**: remote MCP servers install as Custom
+  Connectors with native OAuth (Settings -> Connectors -> Add custom
+  connector), and `claude.ai/install-mcp` deeplinks prefill the dialog. That
+  path requires the HOSTED Streamable HTTP server (see `abuseipdb-mcp-hosted`)
+  — biggest argument for prioritizing it. For local installs, Claude Desktop
+  supports `.mcpb` desktop-extension bundles (double-click install, prompts
+  for the API key); also surfaced in Anthropic's desktop extension directory.
+- **Claude Code**: `claude mcp add` one-liner; document it in README. Remote
+  servers can be added via `/mcp` with OAuth.
+- **VS Code / GitHub Copilot**: "Install in VS Code" badge/deeplink
+  (`vscode:mcp/install?...`) plus the curated GitHub MCP Registry, which pulls
+  from the official MCP Registry — covered automatically once we publish there.
+- **Windsurf**: config at `~/.codeium/windsurf/mcp_config.json`; wire-format
+  quirk: uses `serverUrl` (not `url`) and explicit `type: "streamable-http"`
+  for remote servers. Windsurf has a plugin store for MCP — check current
+  submission flow and submit; until then ship a verified config example.
+- **OpenAI (ChatGPT / Codex)**: ChatGPT connectors require a REMOTE MCP server
+  (Streamable HTTP, OAuth or key). Codex CLI/IDE supports local STDIO via
+  `~/.codex/config.toml` (example already in `examples/mcp/`). ChatGPT
+  connector submission becomes possible only after the hosted server exists.
+- **Perplexity**: connectors for Perplexity (Comet/Max) are remote-MCP based —
+  same dependency on the hosted server. Verify their current submission flow
+  when hosted ships.
+
+Tasks:
+
+- [ ] Add "Add to Cursor" and "Install in VS Code" badges to README.
+- [ ] Build and publish a `.mcpb` bundle for Claude Desktop after V1 install
+  behavior is stable.
+- [ ] Add verified Windsurf config example (`serverUrl` quirk) to
+  `examples/mcp/` and the compatibility matrix.
+- [ ] Decide hosted Streamable HTTP timeline — it gates Claude Connectors
+  directory, ChatGPT connectors, and Perplexity. Track in
+  `abuseipdb-mcp-hosted`.
+- [ ] After hosted ships: submit to Claude connectors directory, ChatGPT
+  apps/connectors, Perplexity — each wants OAuth or an API-key field; map
+  `ABUSEIPDB_API_KEY` to whatever secret mechanism each supports.
 
 ### Smithery
 

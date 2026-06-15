@@ -54,7 +54,7 @@ docker run --rm -i -e ABUSEIPDB_API_KEY=your_key_here abuseipdb-mcp:local
 ## V1 scope
 
 - **Included:** STDIO MCP server, `check_ip` tool, AbuseIPDB API v2 `/check`, input validation, structured errors, unit tests.
-- **Not included (planned):** `report_ip`, `get_blacklist`, `bulk_check`, hosted HTTP transport, investigation prompts/skills.
+- **Not included (planned):** `report_ip`, `get_blacklist`, hosted HTTP transport, investigation prompts/skills.
 
 ## MCP Client Setup
 
@@ -114,7 +114,6 @@ type, and a plain-English summary. Private and reserved IPs are rejected.
 
 - `report_ip` - submit abuse reports (requires `ABUSEIPDB_ENABLE_WRITE_TOOLS=true`)
 - `get_blacklist` - retrieve the current AbuseIPDB blacklist
-- `bulk_check` - check multiple IPs in one call
 - Hosted Streamable HTTP transport for remote/team use
 - Investigation prompts: `investigate_ip`, `bulk_triage`, `report_from_logs`
 

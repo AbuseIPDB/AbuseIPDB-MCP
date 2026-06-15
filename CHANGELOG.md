@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Internal architecture refactor for V2 readiness (no behavior change):
+  - Generic `_request` layer in the API client; endpoint methods no longer
+    duplicate timeout/network/error-mapping logic
+  - Tools moved to a `tools/` package with explicit `register(mcp)` functions
+  - Runtime singletons (settings, client) moved to `deps.py`; HTTP client now
+    closed on server shutdown
+  - `Settings.enable_write_tools` added (`ABUSEIPDB_ENABLE_WRITE_TOOLS`),
+    matching the contract already documented in the README
+  - Deduplicated error `to_dict` via a `source` class attribute
+- Added GitHub Actions CI (ruff + pytest on Python 3.11-3.13)
+- `check_ip` now publishes MCP tool annotations (`readOnlyHint`,
+  `idempotentHint`, `openWorldHint`) and per-parameter schema descriptions
+  with range constraints (`pydantic.Field`), so clients can skip confirmation
+  prompts and models make fewer malformed calls
+
 ### Added
 
 - Initial Python MCP server (STDIO) using FastMCP

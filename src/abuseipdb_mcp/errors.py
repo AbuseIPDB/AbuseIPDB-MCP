@@ -21,6 +21,9 @@ CODE_TIMEOUT = "TIMEOUT"
 class AbuseIPDBMcpError(Exception):
     """Base exception for server-side failures mapped to tool output."""
 
+    # Which system produced the error; subclasses override.
+    source = "abuseipdb_mcp"
+
     def __init__(
         self,
         *,
@@ -40,7 +43,7 @@ class AbuseIPDBMcpError(Exception):
             "error": True,
             "code": self.code,
             "message": self.message,
-            "source": "abuseipdb_mcp",
+            "source": self.source,
         }
         if self.http_status is not None:
             payload["http_status"] = self.http_status
@@ -52,18 +55,7 @@ class AbuseIPDBMcpError(Exception):
 class AbuseIPDBApiError(AbuseIPDBMcpError):
     """Errors from AbuseIPDB HTTP API responses (4xx/5xx)."""
 
-    def to_dict(self) -> dict[str, Any]:
-        payload: dict[str, Any] = {
-            "error": True,
-            "code": self.code,
-            "message": self.message,
-            "source": "abuseipdb",
-        }
-        if self.http_status is not None:
-            payload["http_status"] = self.http_status
-        if self.details:
-            payload["details"] = self.details
-        return payload
+    source = "abuseipdb"
 
 
 class MissingApiKeyError(AbuseIPDBMcpError):

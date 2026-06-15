@@ -17,6 +17,7 @@ def _env_bool(name: str, default: bool = False) -> bool:
 class Settings:
     api_key: str
     allow_private: bool
+    enable_write_tools: bool
     request_timeout_seconds: float
     api_base_url: str
 
@@ -25,6 +26,7 @@ class Settings:
         return cls(
             api_key=os.environ.get("ABUSEIPDB_API_KEY", "").strip(),
             allow_private=_env_bool("ABUSEIPDB_ALLOW_PRIVATE"),
+            enable_write_tools=_env_bool("ABUSEIPDB_ENABLE_WRITE_TOOLS"),
             request_timeout_seconds=float(os.environ.get("ABUSEIPDB_REQUEST_TIMEOUT", "30")),
             api_base_url=os.environ.get(
                 "ABUSEIPDB_API_BASE_URL",
