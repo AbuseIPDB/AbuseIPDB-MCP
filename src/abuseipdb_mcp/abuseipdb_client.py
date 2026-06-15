@@ -52,10 +52,33 @@ class AbuseIPDBClient:
             # AbuseIPDB treats `verbose` as a presence flag on the query string.
             params["verbose"] = ""
 
+        data = self._request("GET", "check", params=params)
+        return normalize_check_response(data, max_age_in_days=max_age_in_days)
+
+    def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: dict[str, str | int] | None = None,
+        data: dict[str, str | int] | None = None,
+    ) -> dict[str, Any]:
+        """Send an authenticated request and return the response `data` payload.
+
+        Owns the concerns shared by every AbuseIPDB endpoint: auth header,
+        timeout/network mapping, JSON decoding, the `{"data": {...}}` envelope,
+        and HTTP error-status mapping. Endpoint methods stay one screen long.
+        """
         headers = {"Key": self._settings.api_key}
 
         try:
-            response = self._client.get("check", params=params, headers=headers)
+            response = self._client.request(
+                method,
+                path,
+                params=params,
+                data=data,
+                headers=headers,
+            )
         except httpx.TimeoutException as exc:
             raise AbuseIPDBMcpError(
                 code=CODE_TIMEOUT,
@@ -68,14 +91,9 @@ class AbuseIPDBClient:
                 message=f"Network error contacting AbuseIPDB: {exc.__class__.__name__}",
             ) from exc
 
-        return self._parse_check_response(response, max_age_in_days=max_age_in_days)
+        return self._parse_response(response)
 
-    def _parse_check_response(
-        self,
-        response: httpx.Response,
-        *,
-        max_age_in_days: int,
-    ) -> dict[str, Any]:
+    def _parse_response(self, response: httpx.Response) -> dict[str, Any]:
         status = response.status_code
 
         try:
@@ -91,7 +109,7 @@ class AbuseIPDBClient:
                     message="AbuseIPDB returned an unexpected response shape.",
                     http_status=status,
                 )
-            return normalize_check_response(data, max_age_in_days=max_age_in_days)
+            return data
 
         detail = _first_error_detail(body) or response.reason_phrase or "AbuseIPDB API error"
         raise _map_http_status(status, detail)

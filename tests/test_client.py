@@ -19,27 +19,9 @@ from abuseipdb_mcp.errors import (
     AbuseIPDBApiError,
     AbuseIPDBMcpError,
 )
-from abuseipdb_mcp.settings import Settings
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CHECK_URL = "https://api.abuseipdb.com/api/v2/check"
-
-
-@pytest.fixture
-def settings() -> Settings:
-    return Settings(
-        api_key="test-api-key",
-        allow_private=False,
-        request_timeout_seconds=0.1,
-        api_base_url="https://api.abuseipdb.com/api/v2/",
-    )
-
-
-@pytest.fixture
-def client(settings: Settings) -> AbuseIPDBClient:
-    instance = AbuseIPDBClient(settings)
-    yield instance
-    instance.close()
 
 
 @respx.mock

@@ -209,4 +209,4 @@ Then use `abuseipdb-mcp` as the command instead of `uv run --directory … abuse
 | Claude Code env not passed | Put `--env` before server name; see [stdio env issues](https://github.com/anthropics/claude-code/issues/44316) |
 | No output / broken MCP | Ensure nothing writes to **stdout** except MCP protocol |
 
-See also [testing-validation-plan.md](testing-validation-plan.md).
+See also [archive/testing-validation-plan.md](archive/testing-validation-plan.md).

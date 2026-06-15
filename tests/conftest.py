@@ -13,6 +13,7 @@ def settings() -> Settings:
     return Settings(
         api_key="test-api-key",
         allow_private=False,
+        enable_write_tools=False,
         request_timeout_seconds=5.0,
         api_base_url="https://api.abuseipdb.com/api/v2/",
     )
