@@ -220,5 +220,5 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Local planning docs (not tracked)
-docs/plans/
+# Local docs (not tracked)
+docs/
