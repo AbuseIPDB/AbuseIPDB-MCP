@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `bulk_check` tool: check up to 100 IPs per call with per-item errors, dedupe,
+  risk-tier summary, and rate-limit short-circuit
+
 ### Changed
 
 - Internal architecture refactor for V2 readiness (no behavior change):
