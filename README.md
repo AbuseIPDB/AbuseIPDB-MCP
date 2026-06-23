@@ -1,14 +1,31 @@
 # AbuseIPDB MCP
 
-The official [AbuseIPDB](https://www.abuseipdb.com/) MCP server. Check IP
-reputation and abuse reports directly from Claude, Cursor, VS Code, and any
-other MCP-compatible AI client.
+AbuseIPDB MCP is a small Model Context Protocol server for checking IP
+reputation from MCP clients such as Claude, Cursor, VS Code, Codex, and others.
+It talks to the AbuseIPDB API v2 over HTTPS and exposes the results as MCP
+tools over stdio.
+
+Current server status: local, stdio, read-only.
+
+## What it does
+
+- Checks one public IPv4 or IPv6 address with `check_ip`.
+- Checks up to 100 public IPs with `bulk_check`.
+- Returns AbuseIPDB confidence score, report count, country, ISP, usage type,
+  domain, last report time, risk tier, and a short plain-English summary.
+- Rejects hostnames, URLs, CIDR ranges, and private/reserved addresses by
+  default.
+- Returns structured errors for bad input, auth failures, timeouts, rate limits,
+  and AbuseIPDB API errors.
+- Publishes MCP tool annotations for read-only, idempotent, open-world calls.
+
+It does not submit reports or fetch blacklists yet.
 
 ## Requirements
 
 - Python 3.11+
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`)
-- An [AbuseIPDB API key](https://www.abuseipdb.com/api) (free tier: 1,000 checks/day)
+- [uv](https://docs.astral.sh/uv/)
+- An AbuseIPDB API key
 
 ## Install
 
@@ -16,54 +33,33 @@ other MCP-compatible AI client.
 git clone https://github.com/AbuseIPDB/abuseipdb-mcp.git
 cd abuseipdb-mcp
 uv sync
+cp .env.example .env
 ```
 
-Or install from PyPI when published:
+Edit `.env` and set:
+
+```bash
+ABUSEIPDB_API_KEY=your_key_here
+```
+
+Run it by hand:
+
+```bash
+uv run abuseipdb-mcp
+```
+
+The server uses MCP stdio. Stdout is reserved for JSON-RPC messages; logs go to
+stderr.
+
+PyPI install, once published:
 
 ```bash
 uv tool install abuseipdb-mcp
 ```
 
-## Configuration
+## MCP client setup
 
-```bash
-cp .env.example .env
-# edit .env and set ABUSEIPDB_API_KEY=your_key_here
-```
-
-Or pass the key directly in your MCP client config (see below).
-
-## Run locally
-
-```bash
-export ABUSEIPDB_API_KEY=your_key_here
-uv run python -m abuseipdb_mcp
-# or
-uv run abuseipdb-mcp
-```
-
-The server uses STDIO transport. Do not pipe logs to stdout; diagnostic output goes to stderr.
-
-### Docker
-
-```bash
-docker build -t abuseipdb-mcp:local .
-docker run --rm -i -e ABUSEIPDB_API_KEY=your_key_here abuseipdb-mcp:local
-```
-
-## V1 scope
-
-- **Included:** STDIO MCP server, `check_ip` and `bulk_check` tools, AbuseIPDB API v2 `/check`, input validation, structured errors, unit tests.
-- **Not included (planned):** `report_ip`, `get_blacklist`, hosted HTTP transport, investigation prompts/skills.
-
-## MCP Client Setup
-
-Copy-paste configs and per-client steps:
-
-- **[docs/mcp-client-setup.md](docs/mcp-client-setup.md)** — Cursor, Claude Desktop, Claude Code, OpenAI Codex, GitHub Copilot (VS Code)
-- **[examples/mcp/](examples/mcp/)** — JSON/TOML templates (replace `/path/to/abuseipdb-mcp` and API key)
-
-Quick reference (`mcpServers` shape — Cursor, Claude Desktop, Claude Code):
+Most MCP clients use this shape:
 
 ```json
 {
@@ -71,73 +67,102 @@ Quick reference (`mcpServers` shape — Cursor, Claude Desktop, Claude Code):
     "abuseipdb": {
       "command": "uv",
       "args": ["run", "--directory", "/path/to/abuseipdb-mcp", "abuseipdb-mcp"],
-      "env": { "ABUSEIPDB_API_KEY": "your_key_here" }
+      "env": {
+        "ABUSEIPDB_API_KEY": "your_key_here"
+      }
     }
   }
 }
 ```
 
-| Client | Config location |
-|--------|-----------------|
-| **Cursor** | `~/.cursor/mcp.json` or `.cursor/mcp.json` |
-| **Claude Desktop** | `~/.config/Claude/claude_desktop_config.json` (Linux), see doc for macOS/Windows |
-| **Claude Code** | `claude mcp add …` or project `.mcp.json` |
-| **Codex** | `~/.codex/config.toml` — see [examples/mcp/codex-config.toml](examples/mcp/codex-config.toml) |
-| **Copilot (VS Code)** | `.vscode/mcp.json` — see [examples/mcp/vscode-copilot-mcp.json](examples/mcp/vscode-copilot-mcp.json) |
+Checked-in examples:
 
-Put the API key in the client `env` block, `envFile`, or a prompt input — not in `args`. Do not commit real keys.
+- `examples/mcp/mcpServers.json` for Claude Desktop, Claude Code, Cursor, and
+  other `mcpServers` clients
+- `examples/mcp/codex-config.toml` for Codex
+- `examples/mcp/vscode-copilot-mcp.json` for VS Code Copilot
+- `examples/mcp/claude-code-project.mcp.json` for a Claude Code project config
 
-## Available Tools
+Keep the key in `env`, an `envFile`, or your client secret store. Do not put it
+in `args` and do not commit real keys.
+
+## Tools
 
 ### `check_ip`
 
-Check the abuse reputation of an IP address.
+Checks one public IP address.
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `ip` | string | required | IPv4 or IPv6 address |
-| `max_age_in_days` | int | 30 | How far back to look for reports (1-365) |
-| `verbose` | bool | true | Include individual report details |
+| Parameter | Default | Notes |
+|---|---:|---|
+| `ip` | required | Public IPv4 or IPv6 address |
+| `max_age_in_days` | `30` | AbuseIPDB report window, 1-365 |
+| `verbose` | `true` | Include AbuseIPDB report details when available |
 
-Returns: abuse confidence score, risk tier, total reports, country, ISP, usage
-type, and a plain-English summary. Private and reserved IPs are rejected.
+Returns a normalized dict with `abuseConfidenceScore`, `riskTier`, report
+metadata, source fields, and `message`.
 
 ### `bulk_check`
 
-Check multiple IP addresses in one call.
+Checks a list of public IP addresses.
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `ips` | list[string] | required | IPv4 or IPv6 addresses (max 100 per call) |
-| `max_age_in_days` | int | 30 | How far back to look for reports (1-365) |
+| Parameter | Default | Notes |
+|---|---:|---|
+| `ips` | required | 1-100 IPv4/IPv6 addresses |
+| `max_age_in_days` | `30` | AbuseIPDB report window, 1-365 |
 
-Returns per-IP results plus a summary with risk-tier counts. Invalid inputs are
-reported per item without aborting the batch. Duplicate IPs are deduplicated.
+Duplicate inputs are deduplicated. Invalid IPs are returned as per-item errors.
+If AbuseIPDB rate-limits the call, remaining items are marked skipped.
 
-## Safety
+## Environment
 
-- **Read-only by default.** No write tools are exposed unless
-  `ABUSEIPDB_ENABLE_WRITE_TOOLS=true` is set.
-- The API key is never logged or returned in tool output.
-- A score of 0 means no reports in the selected window, not a guarantee the IP
-  is clean.
+| Variable | Default | Purpose |
+|---|---|---|
+| `ABUSEIPDB_API_KEY` | required | AbuseIPDB API key |
+| `ABUSEIPDB_ALLOW_PRIVATE` | `false` | Allow private/reserved IPs for lab use |
+| `ABUSEIPDB_REQUEST_TIMEOUT` | `30` | API timeout in seconds |
+| `ABUSEIPDB_API_BASE_URL` | AbuseIPDB v2 URL | Override for tests or proxies |
+| `ABUSEIPDB_ENABLE_WRITE_TOOLS` | `false` | Reserved gate for future write tools |
 
-## Roadmap
+## Docker
 
-- `report_ip` - submit abuse reports (requires `ABUSEIPDB_ENABLE_WRITE_TOOLS=true`)
-- `get_blacklist` - retrieve the current AbuseIPDB blacklist
-- Hosted Streamable HTTP transport for remote/team use
-- Investigation prompts: `investigate_ip`, `bulk_triage`, `report_from_logs`
+```bash
+docker build -t abuseipdb-mcp:local .
+docker run --rm -i -e ABUSEIPDB_API_KEY=your_key_here abuseipdb-mcp:local
+```
 
-## Troubleshooting
+## Development
 
-| Problem | Fix |
-|---|---|
-| `ABUSEIPDB_API_KEY not set` | Add the key to your MCP client `env` config |
-| `Invalid IP address` | CIDR ranges, hostnames, and private IPs are not accepted |
-| `429 Too Many Requests` | Daily quota reached, resets at midnight UTC |
-| No output in client | Check that logs go to stderr, not stdout |
+```bash
+uv sync
+uv run pytest -q
+uv run ruff check .
+```
+
+MCP Inspector is available through the development npm package:
+
+```bash
+npm run mcp:inspector
+```
+
+## Coming next
+
+- `check_block` for CIDR lookups through AbuseIPDB `/check-block`.
+- `report_ip`, hidden unless `ABUSEIPDB_ENABLE_WRITE_TOOLS=true`.
+- Smarter bulk checking: configurable cap, bounded concurrency, compact
+  flagged-only output.
+- Published PyPI package, Docker image, and MCP Registry metadata from
+  `server.json`.
+- Optional hosted Streamable HTTP transport for team or remote use.
+
+## Safety notes
+
+- This server is read-only today.
+- An abuse score of `0` means no reports in the selected window, not proof that
+  an IP is safe.
+- AbuseIPDB quotas depend on your account. `bulk_check` consumes one lookup per
+  checked IP.
+- Secrets are read from the environment and are not returned in tool output.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See `LICENSE`.
