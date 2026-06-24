@@ -16,8 +16,11 @@ from abuseipdb_mcp.errors import (
     AbuseIPDBMcpError,
 )
 from abuseipdb_mcp.models import validate_ip, validate_max_age_in_days
+from abuseipdb_mcp.settings import Settings
 
-MAX_BULK_IPS = 100
+# Read once at import: the Field constraint and tool description below are
+# evaluated at definition time. Env is set before process start (MCP env block).
+MAX_BULK_IPS = Settings.from_env().max_bulk_ips
 
 BULK_CHECK_DESCRIPTION = (
     "Check abuse reputation for multiple public IPv4 or IPv6 addresses via "

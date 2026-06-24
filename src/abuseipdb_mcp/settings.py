@@ -20,6 +20,7 @@ class Settings:
     enable_write_tools: bool
     request_timeout_seconds: float
     api_base_url: str
+    max_bulk_ips: int
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -33,6 +34,7 @@ class Settings:
                 "https://api.abuseipdb.com/api/v2/",
             ).rstrip("/")
             + "/",
+            max_bulk_ips=int(os.environ.get("ABUSEIPDB_MAX_BULK_IPS", "100")),
         )
 
     def require_api_key(self) -> None:

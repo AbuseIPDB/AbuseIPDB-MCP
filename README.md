@@ -10,7 +10,7 @@ Current server status: local, stdio, read-only.
 ## What it does
 
 - Checks one public IPv4 or IPv6 address with `check_ip`.
-- Checks up to 100 public IPs with `bulk_check`.
+- Checks a batch of public IPs with `bulk_check` (cap configurable, default 100).
 - Returns AbuseIPDB confidence score, report count, country, ISP, usage type,
   domain, last report time, risk tier, and a short plain-English summary.
 - Rejects hostnames, URLs, CIDR ranges, and private/reserved addresses by
@@ -42,10 +42,10 @@ Edit `.env` and set:
 ABUSEIPDB_API_KEY=your_key_here
 ```
 
-Run it by hand:
+Run it by hand (`--env-file` loads `.env`; `uv run` alone does not):
 
 ```bash
-uv run abuseipdb-mcp
+uv run --env-file .env abuseipdb-mcp
 ```
 
 The server uses MCP stdio. Stdout is reserved for JSON-RPC messages; logs go to
@@ -107,7 +107,7 @@ Checks a list of public IP addresses.
 
 | Parameter | Default | Notes |
 |---|---:|---|
-| `ips` | required | 1-100 IPv4/IPv6 addresses |
+| `ips` | required | IPv4/IPv6 addresses; cap set by `ABUSEIPDB_MAX_BULK_IPS` (default 100) |
 | `max_age_in_days` | `30` | AbuseIPDB report window, 1-365 |
 
 Duplicate inputs are deduplicated. Invalid IPs are returned as per-item errors.
@@ -120,8 +120,32 @@ If AbuseIPDB rate-limits the call, remaining items are marked skipped.
 | `ABUSEIPDB_API_KEY` | required | AbuseIPDB API key |
 | `ABUSEIPDB_ALLOW_PRIVATE` | `false` | Allow private/reserved IPs for lab use |
 | `ABUSEIPDB_REQUEST_TIMEOUT` | `30` | API timeout in seconds |
-| `ABUSEIPDB_API_BASE_URL` | AbuseIPDB v2 URL | Override for tests or proxies |
+| `ABUSEIPDB_API_BASE_URL` | AbuseIPDB v2 URL | Override for tests, proxies, or a local backend |
+| `ABUSEIPDB_MAX_BULK_IPS` | `100` | Max IPs accepted per `bulk_check` call |
 | `ABUSEIPDB_ENABLE_WRITE_TOOLS` | `false` | Reserved gate for future write tools |
+
+## Local testing
+
+To test against a self-hosted `abuseipdb-v2` instance instead of production,
+point the base URL and key at local:
+
+```bash
+cp .env.local.example .env.local   # fill ABUSEIPDB_API_KEY from the backend
+uv run --env-file .env.local abuseipdb-mcp
+```
+
+`.env` files are not auto-loaded; pass `--env-file` or set the vars in your MCP
+client `env` block. Local backend example for an `env` block:
+
+```json
+"env": {
+  "ABUSEIPDB_API_KEY": "local_80_char_key",
+  "ABUSEIPDB_API_BASE_URL": "http://api.abuseipdb.localhost/v2/"
+}
+```
+
+If `api.abuseipdb.localhost` does not resolve, add `127.0.0.1
+api.abuseipdb.localhost` to `/etc/hosts`.
 
 ## Docker
 
