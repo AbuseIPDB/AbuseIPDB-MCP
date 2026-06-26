@@ -52,11 +52,16 @@ def check_ip(
     try:
         normalized_ip = validate_ip(ip, allow_private=deps.get_settings().allow_private)
         days = validate_max_age_in_days(max_age_in_days)
-        return deps.get_client().check_ip(
+        client = deps.get_client()
+        result = client.check_ip(
             normalized_ip,
             max_age_in_days=days,
             verbose=verbose,
             tool="check_ip",
         )
+        notice = client.rate_limit_notice()
+        if notice:
+            result["notice"] = notice
+        return result
     except AbuseIPDBMcpError as exc:
         return exc.to_dict()

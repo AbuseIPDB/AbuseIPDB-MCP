@@ -12,6 +12,7 @@ import respx
 from abuseipdb_mcp.abuseipdb_client import AbuseIPDBClient
 from abuseipdb_mcp.errors import (
     CODE_NETWORK_ERROR,
+    CODE_PAYMENT_REQUIRED,
     CODE_RATE_LIMITED,
     CODE_TIMEOUT,
     CODE_UNAUTHORIZED,
@@ -148,3 +149,74 @@ def test_user_agent_includes_tool_label(client: AbuseIPDBClient) -> None:
     ua = route.calls[0].request.headers["User-Agent"]
     assert ua.startswith("abuseipdb-mcp/")
     assert ua.endswith("(bulk_check)")
+
+
+@respx.mock
+def test_rate_limit_opens_circuit_breaker(client: AbuseIPDBClient) -> None:
+    route = respx.get(CHECK_URL).mock(
+        return_value=httpx.Response(
+            429,
+            headers={"Retry-After": "3600"},
+            json={"errors": [{"detail": "Daily rate limit exceeded.", "status": 429}]},
+        )
+    )
+
+    with pytest.raises(AbuseIPDBApiError) as first:
+        client.check_ip("8.8.8.8", max_age_in_days=30, verbose=False)
+    assert first.value.code == CODE_RATE_LIMITED
+
+    # Breaker is armed: the second call short-circuits without touching the network.
+    with pytest.raises(AbuseIPDBApiError) as second:
+        client.check_ip("1.1.1.1", max_age_in_days=30, verbose=False)
+    assert second.value.code == CODE_RATE_LIMITED
+    assert route.call_count == 1
+
+
+@respx.mock
+def test_low_remaining_emits_upsell_notice(client: AbuseIPDBClient) -> None:
+    body = json.loads((FIXTURES / "check_success.json").read_text())
+    respx.get(CHECK_URL).mock(
+        return_value=httpx.Response(
+            200,
+            headers={"X-RateLimit-Limit": "1000", "X-RateLimit-Remaining": "50"},
+            json=body,
+        )
+    )
+
+    client.check_ip("118.25.6.39", max_age_in_days=30, verbose=False)
+
+    notice = client.rate_limit_notice()
+    assert notice is not None
+    assert "50" in notice
+
+
+@respx.mock
+def test_ample_remaining_emits_no_notice(client: AbuseIPDBClient) -> None:
+    body = json.loads((FIXTURES / "check_success.json").read_text())
+    respx.get(CHECK_URL).mock(
+        return_value=httpx.Response(
+            200,
+            headers={"X-RateLimit-Limit": "1000", "X-RateLimit-Remaining": "900"},
+            json=body,
+        )
+    )
+
+    client.check_ip("118.25.6.39", max_age_in_days=30, verbose=False)
+
+    assert client.rate_limit_notice() is None
+
+
+@respx.mock
+def test_payment_required_maps_to_subscription_message(client: AbuseIPDBClient) -> None:
+    respx.get(CHECK_URL).mock(
+        return_value=httpx.Response(
+            402,
+            json={"errors": [{"detail": "Payment required.", "status": 402}]},
+        )
+    )
+
+    with pytest.raises(AbuseIPDBApiError) as exc:
+        client.check_ip("8.8.8.8", max_age_in_days=30, verbose=False)
+
+    assert exc.value.code == CODE_PAYMENT_REQUIRED
+    assert "upgrade" in exc.value.message.lower()
