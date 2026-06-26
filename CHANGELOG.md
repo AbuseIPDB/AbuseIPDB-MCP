@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `bulk_check` tool: check up to 100 IPs per call with per-item errors, dedupe,
   risk-tier summary, and rate-limit short-circuit
+- Rate-limit handling: an in-process circuit breaker stops calling AbuseIPDB
+  after a 429 until the quota resets (saving API spend), upsell `notice`
+  messaging when the remaining quota runs low or is exhausted, and an
+  `HTTP 402` mapping to a subscription/upgrade message. Notice text lives in a
+  modular `messages.py` for future per-tier wording.
 
 ### Changed
 

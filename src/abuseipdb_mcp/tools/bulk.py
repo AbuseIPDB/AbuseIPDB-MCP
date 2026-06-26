@@ -122,12 +122,16 @@ def bulk_check(
         if tier in summary:
             summary[tier] += 1
 
-    return {
+    out: dict[str, Any] = {
         "summary": summary,
         "results": results,
         "source": "abuseipdb",
         "message": _build_bulk_message(summary),
     }
+    notice = client.rate_limit_notice()
+    if notice:
+        out["notice"] = notice
+    return out
 
 
 def _dedupe_preserve_order(ips: list[str]) -> list[str]:
