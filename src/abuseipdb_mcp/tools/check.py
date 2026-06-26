@@ -56,6 +56,7 @@ def check_ip(
             normalized_ip,
             max_age_in_days=days,
             verbose=verbose,
+            tool="check_ip",
         )
     except AbuseIPDBMcpError as exc:
         return exc.to_dict()

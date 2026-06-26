@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 
+from abuseipdb_mcp import __version__
 from abuseipdb_mcp.errors import (
     CODE_FORBIDDEN,
     CODE_NETWORK_ERROR,
@@ -24,6 +25,10 @@ from abuseipdb_mcp.settings import Settings
 
 logger = logging.getLogger(__name__)
 
+# Sent on every request so Graylog/nginx can attribute traffic to this MCP.
+# Per-request calls append a tool label, e.g. "abuseipdb-mcp/0.1.0 (bulk_check)".
+_BASE_UA = f"abuseipdb-mcp/{__version__}"
+
 
 class AbuseIPDBClient:
     def __init__(self, settings: Settings) -> None:
@@ -31,7 +36,7 @@ class AbuseIPDBClient:
         self._client = httpx.Client(
             base_url=settings.api_base_url,
             timeout=httpx.Timeout(settings.request_timeout_seconds),
-            headers={"Accept": "application/json"},
+            headers={"Accept": "application/json", "User-Agent": _BASE_UA},
         )
 
     def close(self) -> None:
@@ -43,6 +48,7 @@ class AbuseIPDBClient:
         *,
         max_age_in_days: int,
         verbose: bool,
+        tool: str | None = None,
     ) -> dict[str, Any]:
         params: dict[str, str | int] = {
             "ipAddress": ip,
@@ -52,7 +58,7 @@ class AbuseIPDBClient:
             # AbuseIPDB treats `verbose` as a presence flag on the query string.
             params["verbose"] = ""
 
-        data = self._request("GET", "check", params=params)
+        data = self._request("GET", "check", params=params, tool=tool)
         return normalize_check_response(data, max_age_in_days=max_age_in_days)
 
     def _request(
@@ -62,6 +68,7 @@ class AbuseIPDBClient:
         *,
         params: dict[str, str | int] | None = None,
         data: dict[str, str | int] | None = None,
+        tool: str | None = None,
     ) -> dict[str, Any]:
         """Send an authenticated request and return the response `data` payload.
 
@@ -70,6 +77,8 @@ class AbuseIPDBClient:
         and HTTP error-status mapping. Endpoint methods stay one screen long.
         """
         headers = {"Key": self._settings.api_key}
+        if tool:
+            headers["User-Agent"] = f"{_BASE_UA} ({tool})"
 
         try:
             response = self._client.request(
