@@ -16,6 +16,7 @@ def settings() -> Settings:
         enable_write_tools=False,
         request_timeout_seconds=5.0,
         api_base_url="https://api.abuseipdb.com/api/v2/",
+        max_bulk_ips=100,
     )
 
 

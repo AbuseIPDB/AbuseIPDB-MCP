@@ -107,6 +107,7 @@ def bulk_check(
                 normalized,
                 max_age_in_days=days,
                 verbose=False,
+                tool="bulk_check",
             )
         except AbuseIPDBMcpError as exc:
             results.append({"ip": normalized, "ok": False, "error": exc.to_dict()})

@@ -124,3 +124,27 @@ def test_check_ip_network_error(client: AbuseIPDBClient) -> None:
         client.check_ip("8.8.8.8", max_age_in_days=30, verbose=False)
 
     assert exc.value.code == CODE_NETWORK_ERROR
+
+
+@respx.mock
+def test_user_agent_general_without_tool(client: AbuseIPDBClient) -> None:
+    body = json.loads((FIXTURES / "check_success.json").read_text())
+    route = respx.get(CHECK_URL).mock(return_value=httpx.Response(200, json=body))
+
+    client.check_ip("118.25.6.39", max_age_in_days=30, verbose=False)
+
+    ua = route.calls[0].request.headers["User-Agent"]
+    assert ua.startswith("abuseipdb-mcp/")
+    assert "(" not in ua  # no tool label
+
+
+@respx.mock
+def test_user_agent_includes_tool_label(client: AbuseIPDBClient) -> None:
+    body = json.loads((FIXTURES / "check_success.json").read_text())
+    route = respx.get(CHECK_URL).mock(return_value=httpx.Response(200, json=body))
+
+    client.check_ip("118.25.6.39", max_age_in_days=30, verbose=False, tool="bulk_check")
+
+    ua = route.calls[0].request.headers["User-Agent"]
+    assert ua.startswith("abuseipdb-mcp/")
+    assert ua.endswith("(bulk_check)")
