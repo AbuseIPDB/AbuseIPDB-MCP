@@ -1,9 +1,10 @@
 [project]
-name = "abuseipdb-mcp"
+name = "mcp-server-abuseipdb"
 version = "0.1.0"
 description = "Official AbuseIPDB MCP server — check IP reputation from MCP clients"
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "AbuseIPDB" }]
 keywords = ["mcp", "abuseipdb", "security", "threat-intelligence", "ip-reputation"]
@@ -15,13 +16,17 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Security",
     "Typing :: Typed",
 ]
 dependencies = [
     "httpx>=0.28.1",
-    "mcp>=1.27.1",
-    "pydantic>=2.13.4",
+    # Capped: mcp 2.0 removed `mcp.server.fastmcp` (renamed to
+    # `mcp.server.mcpserver`), so an unbounded range resolves to a version this
+    # server cannot import. Lift the cap only with the port to the 2.x API.
+    "mcp>=1.27.1,<2",
+    "pydantic>=2.13.4,<3",
 ]
 
 [project.scripts]
@@ -46,6 +51,12 @@ dev = [
 
 [tool.uv]
 package = true
+
+[tool.uv.build-backend]
+# The distribution is `mcp-server-abuseipdb`, but the import path stays
+# `abuseipdb_mcp`. Without this pin uv_build derives the module name from the
+# project name and looks for src/mcp_server_abuseipdb/.
+module-name = "abuseipdb_mcp"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

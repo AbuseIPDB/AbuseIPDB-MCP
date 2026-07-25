@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import time
 from typing import Any
 
 import httpx
@@ -40,9 +39,9 @@ class AbuseIPDBClient:
             timeout=httpx.Timeout(settings.request_timeout_seconds),
             headers={"Accept": "application/json", "User-Agent": _BASE_UA},
         )
-        # Rate-limit state read from response headers. `_reset_at` opens a local
-        # circuit breaker after a 429 so we stop hitting the API until reset.
-        self._reset_at = 0.0
+        # Quota state read from response headers, used only for the low-quota
+        # notice. AbuseIPDB stays the authority on whether a call is allowed;
+        # we do not cache 429s across requests.
         self._remaining: int | None = None
         self._limit: int | None = None
 
@@ -89,15 +88,6 @@ class AbuseIPDBClient:
         timeout/network mapping, JSON decoding, the `{"data": {...}}` envelope,
         and HTTP error-status mapping. Endpoint methods stay one screen long.
         """
-        if time.time() < self._reset_at:
-            # Circuit breaker open: a recent 429 told us to back off. Skip the
-            # network call entirely so we don't keep hammering a limited account.
-            raise AbuseIPDBApiError(
-                code=CODE_RATE_LIMITED,
-                message=messages.limit_reached(),
-                http_status=429,
-            )
-
         headers = {"Key": self._settings.api_key}
         if tool:
             headers["User-Agent"] = f"{_BASE_UA} ({tool})"
@@ -127,7 +117,7 @@ class AbuseIPDBClient:
     def _parse_response(self, response: httpx.Response) -> dict[str, Any]:
         status = response.status_code
 
-        # AbuseIPDB sets these on every response; drives upsell + circuit breaker.
+        # AbuseIPDB sets these on every response; drives the low-quota notice.
         self._limit = _int_header(response.headers, "X-RateLimit-Limit")
         self._remaining = _int_header(response.headers, "X-RateLimit-Remaining")
 
@@ -137,7 +127,6 @@ class AbuseIPDBClient:
             body = {}
 
         if status == 200:
-            self._reset_at = 0.0  # healthy response clears any open breaker
             data = body.get("data")
             if not isinstance(data, dict):
                 raise AbuseIPDBMcpError(
@@ -146,9 +135,6 @@ class AbuseIPDBClient:
                     http_status=status,
                 )
             return data
-
-        if status == 429:
-            self._reset_at = _reset_epoch(response.headers)
 
         detail = _first_error_detail(body) or response.reason_phrase or "AbuseIPDB API error"
         raise _map_http_status(status, detail)
@@ -169,17 +155,6 @@ def _first_error_detail(body: dict[str, Any]) -> str | None:
 def _int_header(headers: httpx.Headers, name: str) -> int | None:
     value = headers.get(name)
     return int(value) if value and value.isdigit() else None
-
-
-def _reset_epoch(headers: httpx.Headers) -> float:
-    """When the breaker should reopen: prefer Retry-After, fall back to reset ts."""
-    retry_after = headers.get("Retry-After")
-    if retry_after and retry_after.isdigit():
-        return time.time() + int(retry_after)
-    reset = headers.get("X-RateLimit-Reset")
-    if reset and reset.isdigit():
-        return float(reset)
-    return time.time() + 3600.0
 
 
 def _map_http_status(status: int, detail: str) -> AbuseIPDBApiError:

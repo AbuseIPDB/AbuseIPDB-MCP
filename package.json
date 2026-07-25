@@ -1,13 +1,11 @@
 {
   "name": "abuseipdb-mcp-dev-tools",
   "private": true,
-  "description": "Development-only MCP validation tools for AbuseIPDB-MCP.",
+  "description": "Development-only MCP validation tools for AbuseIPDB-MCP. Not published to npm.",
   "scripts": {
-    "mcp:inspector": "mcp-inspector",
-    "mcp:conformance": "conformance"
+    "mcp:inspector": "mcp-inspector"
   },
   "devDependencies": {
-    "@modelcontextprotocol/conformance": "0.1.16",
     "@modelcontextprotocol/inspector": "0.21.2"
   }
 }

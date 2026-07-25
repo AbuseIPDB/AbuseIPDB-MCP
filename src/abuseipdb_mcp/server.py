@@ -24,11 +24,7 @@ INSTRUCTIONS = (
 
 
 def create_server() -> FastMCP:
-    """Build the FastMCP app and register every available tool.
-
-    Write tools (V2+) will be registered here behind
-    `Settings.enable_write_tools`.
-    """
+    """Build the FastMCP app and register every available tool."""
     mcp = FastMCP("abuseipdb", instructions=INSTRUCTIONS)
     check.register(mcp)
     bulk.register(mcp)

@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "abuseipdb": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-i",
+        "-e",
+        "ABUSEIPDB_API_KEY",
+        "abuseipdb/abuseipdb-mcp:0.1.0"
+      ],
+      "env": {
+        "ABUSEIPDB_API_KEY": "your_key_here"
+      }
+    }
+  }
+}

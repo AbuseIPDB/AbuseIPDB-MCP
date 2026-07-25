@@ -1,12 +1,9 @@
 {
   "mcpServers": {
     "abuseipdb": {
-      "command": "uv",
+      "command": "uvx",
       "args": [
-        "run",
-        "--directory",
-        "${CLAUDE_PROJECT_DIR}",
-        "abuseipdb-mcp"
+        "mcp-server-abuseipdb"
       ],
       "env": {
         "ABUSEIPDB_API_KEY": "${ABUSEIPDB_API_KEY}"
