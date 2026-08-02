@@ -1,15 +1,22 @@
 {
+  "inputs": [
+    {
+      "id": "abuseipdb-api-key",
+      "type": "promptString",
+      "description": "AbuseIPDB API key",
+      "password": true
+    }
+  ],
   "servers": {
     "abuseipdb": {
       "type": "stdio",
-      "command": "uv",
+      "command": "uvx",
       "args": [
-        "run",
-        "--directory",
-        "${workspaceFolder}",
-        "abuseipdb-mcp"
+        "mcp-server-abuseipdb"
       ],
-      "envFile": "${workspaceFolder}/.env"
+      "env": {
+        "ABUSEIPDB_API_KEY": "${input:abuseipdb-api-key}"
+      }
     }
   }
 }

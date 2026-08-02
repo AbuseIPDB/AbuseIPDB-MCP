@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -22,3 +22,62 @@ jobs:
         run: uv run ruff check .
       - name: Test
         run: uv run pytest
+
+  package:
+    # Catches release-only breakage that the unit tests cannot see: a wheel that
+    # will not build, and a long description missing the marker the MCP Registry
+    # needs to prove PyPI ownership. Both fail at publish time otherwise.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Build distributions
+        run: uv build
+
+      # Deliberately resolves from PyPI WITHOUT uv.lock. The lock pins versions
+      # for developers but does not constrain end users, so an unbounded
+      # dependency range can ship a wheel that cannot import — invisible to
+      # every other job here.
+      - name: Install the wheel clean and import it
+        run: |
+          python -m venv /tmp/fresh
+          /tmp/fresh/bin/pip install --quiet dist/*.whl
+          /tmp/fresh/bin/pip list
+          /tmp/fresh/bin/python -c \
+            "from abuseipdb_mcp.server import create_server; create_server()"
+      - name: Verify PyPI ownership marker survives into the sdist metadata
+        run: |
+          uv tool run --from twine twine check dist/*
+          python - <<'PY'
+          import pathlib, re, tarfile
+          name = re.search(
+              r'"name":\s*"([^"]+)"',
+              pathlib.Path("server.json").read_text(),
+          ).group(1)
+          sdist = next(pathlib.Path("dist").glob("*.tar.gz"))
+          with tarfile.open(sdist) as tar:
+              member = next(m for m in tar.getmembers() if m.name.endswith("PKG-INFO"))
+              metadata = tar.extractfile(member).read().decode()
+          assert f"mcp-name: {name}" in metadata, (
+              f"PKG-INFO is missing 'mcp-name: {name}'. "
+              "The MCP Registry will reject this package."
+          )
+          print(f"ok: PKG-INFO carries mcp-name: {name}")
+          PY
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t abuseipdb-mcp:ci .
+      - name: Verify MCP Registry ownership label
+        run: |
+          expected=$(python -c "import json;print(json.load(open('server.json'))['name'])")
+          actual=$(docker inspect -f \
+            '{{ index .Config.Labels "io.modelcontextprotocol.server.name" }}' \
+            abuseipdb-mcp:ci)
+          echo "expected=$expected actual=$actual"
+          [ "$expected" = "$actual" ]

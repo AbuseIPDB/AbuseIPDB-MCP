@@ -152,24 +152,32 @@ def test_user_agent_includes_tool_label(client: AbuseIPDBClient) -> None:
 
 
 @respx.mock
-def test_rate_limit_opens_circuit_breaker(client: AbuseIPDBClient) -> None:
+def test_rate_limit_does_not_block_later_requests(client: AbuseIPDBClient) -> None:
+    """A 429 is per-request: AbuseIPDB owns quota policy, so callers may retry.
+
+    No cross-request breaker means the next MCP invocation reaches the API
+    again instead of being short-circuited by stale local state.
+    """
+    body = json.loads((FIXTURES / "check_success.json").read_text())
     route = respx.get(CHECK_URL).mock(
-        return_value=httpx.Response(
-            429,
-            headers={"Retry-After": "3600"},
-            json={"errors": [{"detail": "Daily rate limit exceeded.", "status": 429}]},
-        )
+        side_effect=[
+            httpx.Response(
+                429,
+                headers={"Retry-After": "3600"},
+                json={"errors": [{"detail": "Daily rate limit exceeded.", "status": 429}]},
+            ),
+            httpx.Response(200, json=body),
+        ]
     )
 
     with pytest.raises(AbuseIPDBApiError) as first:
         client.check_ip("8.8.8.8", max_age_in_days=30, verbose=False)
-    assert first.value.code == CODE_RATE_LIMITED
 
-    # Breaker is armed: the second call short-circuits without touching the network.
-    with pytest.raises(AbuseIPDBApiError) as second:
-        client.check_ip("1.1.1.1", max_age_in_days=30, verbose=False)
-    assert second.value.code == CODE_RATE_LIMITED
-    assert route.call_count == 1
+    result = client.check_ip("1.1.1.1", max_age_in_days=30, verbose=False)
+
+    assert first.value.code == CODE_RATE_LIMITED
+    assert result["ipAddress"] == "118.25.6.39"
+    assert route.call_count == 2
 
 
 @respx.mock

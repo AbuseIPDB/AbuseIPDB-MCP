@@ -6,8 +6,8 @@
   "version": "0.1.0",
   "license": "MIT",
   "repository": {
-    "type": "git",
-    "url": "https://github.com/AbuseIPDB/abuseipdb-mcp"
+    "url": "https://github.com/AbuseIPDB/abuseipdb-mcp",
+    "source": "github"
   },
   "homepage": "https://www.abuseipdb.com/",
   "documentation": "https://github.com/AbuseIPDB/abuseipdb-mcp#readme",
@@ -21,7 +21,7 @@
   "packages": [
     {
       "registryType": "pypi",
-      "identifier": "abuseipdb-mcp",
+      "identifier": "mcp-server-abuseipdb",
       "version": "0.1.0",
       "transport": {
         "type": "stdio"
@@ -34,20 +34,17 @@
           "isSecret": true
         }
       ]
-    }
-  ],
-  "containers": [
+    },
     {
-      "registryType": "docker",
-      "identifier": "abuseipdb/abuseipdb-mcp",
-      "tag": "0.1.0",
+      "registryType": "oci",
+      "identifier": "docker.io/abuseipdb/abuseipdb-mcp:0.1.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "ABUSEIPDB_API_KEY",
-          "description": "AbuseIPDB API key",
+          "description": "AbuseIPDB API key from https://www.abuseipdb.com/account/api",
           "isRequired": true,
           "isSecret": true
         }
