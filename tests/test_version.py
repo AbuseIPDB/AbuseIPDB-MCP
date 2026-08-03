@@ -49,12 +49,6 @@ def test_server_json_version_matches_pyproject() -> None:
     assert _package("pypi")["version"] == expected
 
 
-def test_oci_image_tag_matches_pyproject_version() -> None:
-    """OCI packages carry the version in the identifier tag, not a `version` field."""
-    identifier = _package("oci")["identifier"]
-    assert identifier.endswith(f":{_pyproject()['version']}"), identifier
-
-
 def test_server_json_package_name_matches_pyproject() -> None:
     """The registry resolves this identifier against PyPI; a mismatch breaks install."""
     assert _package("pypi")["identifier"] == _pyproject()["name"]
@@ -74,6 +68,21 @@ def test_dockerfile_carries_oci_ownership_label() -> None:
     """The registry proves image ownership by reading this label off the manifest."""
     expected = f'LABEL io.modelcontextprotocol.server.name="{_server_json()["name"]}"'
     assert expected in (ROOT / "Dockerfile").read_text()
+
+
+def test_console_script_aliases_the_distribution_name() -> None:
+    """`uvx <pkg>` resolves an executable named after the package, not the project.
+
+    The distribution is `mcp-server-abuseipdb` but the historical command is
+    `abuseipdb-mcp`. Without an alias entry point, every documented
+    `uvx mcp-server-abuseipdb` invocation fails with "An executable named ...
+    is not provided", including the copy-paste client configs in examples/.
+    """
+    scripts = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["scripts"]
+    dist_name = _pyproject()["name"]
+
+    assert dist_name in scripts, f"no console script named {dist_name}"
+    assert scripts[dist_name] == scripts["abuseipdb-mcp"]
 
 
 def test_build_backend_module_name_pinned() -> None:

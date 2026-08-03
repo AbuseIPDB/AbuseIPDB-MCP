@@ -1,6 +1,6 @@
 [project]
 name = "mcp-server-abuseipdb"
-version = "0.1.0"
+version = "0.1.1"
 description = "Official AbuseIPDB MCP server — check IP reputation from MCP clients"
 readme = "README.md"
 license = "MIT"
@@ -31,6 +31,10 @@ dependencies = [
 
 [project.scripts]
 abuseipdb-mcp = "abuseipdb_mcp.__main__:main"
+# Alias matching the distribution name. `uvx <pkg>` looks for an executable
+# named after the package, so without this `uvx mcp-server-abuseipdb` fails and
+# callers need the clumsier `uvx --from mcp-server-abuseipdb abuseipdb-mcp`.
+mcp-server-abuseipdb = "abuseipdb_mcp.__main__:main"
 
 [project.urls]
 Homepage = "https://github.com/AbuseIPDB/abuseipdb-mcp"

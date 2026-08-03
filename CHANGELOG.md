@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-08-02
+
+### Fixed
+
+- `uvx mcp-server-abuseipdb` failed with "An executable named
+  `mcp-server-abuseipdb` is not provided by package `mcp-server-abuseipdb`".
+  `uvx` resolves an executable named after the distribution, but the only
+  console script was `abuseipdb-mcp`. Added a `mcp-server-abuseipdb` alias
+  entry point so both names work. This affected every documented install
+  command and all copy-paste client configs in `examples/`.
+
 ## [0.1.0] - 2026-08-01
 
 First public release: read-only IP reputation lookups over MCP stdio.
