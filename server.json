@@ -14,8 +14,9 @@
   "support": "https://github.com/AbuseIPDB/abuseipdb-mcp/issues",
   "icons": [
     {
-      "src": "https://www.abuseipdb.com/favicon.ico",
-      "mimeType": "image/x-icon"
+      "src": "https://raw.githubusercontent.com/AbuseIPDB/abuseipdb-mcp/main/abuseipdb-logo.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
     }
   ],
   "packages": [
