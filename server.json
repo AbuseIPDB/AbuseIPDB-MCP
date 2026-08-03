@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.abuseipdb/abuseipdb-mcp",
   "title": "AbuseIPDB",
-  "description": "Official AbuseIPDB MCP server for IP reputation checks (read-only V1).",
-  "version": "0.1.0",
+  "description": "Official AbuseIPDB MCP server for IP reputation checks. Beta: read-only (check_ip, bulk_check).",
+  "version": "0.1.1",
   "license": "MIT",
   "repository": {
     "url": "https://github.com/AbuseIPDB/abuseipdb-mcp",
@@ -22,22 +22,7 @@
     {
       "registryType": "pypi",
       "identifier": "mcp-server-abuseipdb",
-      "version": "0.1.0",
-      "transport": {
-        "type": "stdio"
-      },
-      "environmentVariables": [
-        {
-          "name": "ABUSEIPDB_API_KEY",
-          "description": "AbuseIPDB API key from https://www.abuseipdb.com/account/api",
-          "isRequired": true,
-          "isSecret": true
-        }
-      ]
-    },
-    {
-      "registryType": "oci",
-      "identifier": "docker.io/abuseipdb/abuseipdb-mcp:0.1.0",
+      "version": "0.1.1",
       "transport": {
         "type": "stdio"
       },

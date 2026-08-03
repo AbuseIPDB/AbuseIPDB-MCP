@@ -7,10 +7,11 @@ reputation from MCP clients such as Claude, Cursor, VS Code, Codex, and others.
 It talks to the AbuseIPDB API v2 over HTTPS and exposes the results as MCP
 tools over stdio.
 
-Current server status: stdio, read-only. Published on PyPI as
-`mcp-server-abuseipdb`, on Docker Hub as `abuseipdb/abuseipdb-mcp`, and in the
-[MCP Registry](https://registry.modelcontextprotocol.io) as
-`io.github.abuseipdb/abuseipdb-mcp`.
+Current server status: beta, stdio, read-only. Published on PyPI as
+[`mcp-server-abuseipdb`](https://pypi.org/project/mcp-server-abuseipdb/) and in
+the [MCP Registry](https://registry.modelcontextprotocol.io) as
+`io.github.abuseipdb/abuseipdb-mcp`. A published Docker image is planned; see
+[Coming next](#coming-next).
 
 ## What it does
 
@@ -34,10 +35,10 @@ It does not submit reports or fetch blacklists yet.
 
 ## Install
 
-The distribution on PyPI is `mcp-server-abuseipdb`; the command it installs is
-`abuseipdb-mcp`. Most users do not need to install anything ahead of time —
-`uvx` fetches and runs it on demand, which is the form every client example
-below uses.
+The distribution on PyPI is `mcp-server-abuseipdb`. It installs two equivalent
+commands, `mcp-server-abuseipdb` and `abuseipdb-mcp` — use either. Most users do
+not need to install anything ahead of time: `uvx` fetches and runs it on demand,
+which is the form every client example below uses.
 
 Run it once by hand to confirm your key works:
 
@@ -57,7 +58,14 @@ messages, so logs go to stderr.
 
 ## MCP client setup
 
-Most MCP clients use this shape:
+The MCP client starts this server and passes its environment variables. Put
+`ABUSEIPDB_API_KEY` in the client configuration shown below, then restart or
+reload the server from that client. Do not put the key in `args` or commit a
+real key to source control.
+
+### Generic `mcpServers` clients
+
+Use this shape for clients that accept a top-level `mcpServers` object:
 
 ```json
 {
@@ -73,18 +81,129 @@ Most MCP clients use this shape:
 }
 ```
 
-Checked-in examples:
+Copy: [`examples/mcp/mcpServers.json`](examples/mcp/mcpServers.json)
 
-- `examples/mcp/mcpServers.json` for Claude Desktop, Claude Code, Cursor, and
-  other `mcpServers` clients
-- `examples/mcp/codex-config.toml` for Codex CLI and Codex desktop
-- `examples/mcp/vscode-copilot-mcp.json` for VS Code Copilot (uses `servers`,
-  not `mcpServers`, and prompts for the key instead of storing it)
-- `examples/mcp/claude-code-project.mcp.json` for a Claude Code project config
-- `examples/mcp/docker.json` for running the published image instead of `uvx`
+### Claude Desktop
 
-Keep the key in `env`, an `envFile`, or your client secret store. Do not put it
-in `args` and do not commit real keys.
+Open **Settings → Developer → Edit Config**, or edit the platform file:
+
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "abuseipdb": {
+      "command": "uvx",
+      "args": ["mcp-server-abuseipdb"],
+      "env": {
+        "ABUSEIPDB_API_KEY": "your_key_here"
+      }
+    }
+  }
+}
+```
+
+Copy: [`examples/mcp/claude-desktop.json`](examples/mcp/claude-desktop.json).
+Restart Claude Desktop after saving.
+
+### Claude Code
+
+For a shared project setup, copy this to `.mcp.json` in the project root:
+
+```json
+{
+  "mcpServers": {
+    "abuseipdb": {
+      "command": "uvx",
+      "args": ["mcp-server-abuseipdb"],
+      "env": {
+        "ABUSEIPDB_API_KEY": "${ABUSEIPDB_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Copy: [`examples/mcp/claude-code-project.mcp.json`](examples/mcp/claude-code-project.mcp.json).
+Export `ABUSEIPDB_API_KEY` before starting Claude Code. For private user-level
+setup instead, use `claude mcp add-json --scope user`; run `claude mcp list` to
+verify installation.
+
+### Cursor
+
+Save this as `.cursor/mcp.json` for one project or `~/.cursor/mcp.json` for all
+projects:
+
+```json
+{
+  "mcpServers": {
+    "abuseipdb": {
+      "command": "uvx",
+      "args": ["mcp-server-abuseipdb"],
+      "env": {
+        "ABUSEIPDB_API_KEY": "your_key_here"
+      }
+    }
+  }
+}
+```
+
+Copy: [`examples/mcp/cursor-mcp.json`](examples/mcp/cursor-mcp.json). Reload
+Cursor after saving.
+
+### VS Code with GitHub Copilot
+
+Save this as `.vscode/mcp.json` for one workspace. For user-level setup, run
+**MCP: Open User Configuration** from the Command Palette. VS Code prompts for
+the key instead of placing it directly in the file:
+
+```json
+{
+  "inputs": [
+    {
+      "id": "abuseipdb-api-key",
+      "type": "promptString",
+      "description": "AbuseIPDB API key",
+      "password": true
+    }
+  ],
+  "servers": {
+    "abuseipdb": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["mcp-server-abuseipdb"],
+      "env": {
+        "ABUSEIPDB_API_KEY": "${input:abuseipdb-api-key}"
+      }
+    }
+  }
+}
+```
+
+Copy: [`examples/mcp/vscode-copilot-mcp.json`](examples/mcp/vscode-copilot-mcp.json).
+Run **MCP: List Servers** to start, restart, or inspect the server.
+
+### Codex
+
+Add this to `~/.codex/config.toml` for all projects or `.codex/config.toml`
+inside a trusted project:
+
+```toml
+[mcp_servers.abuseipdb]
+command = "uvx"
+args = ["mcp-server-abuseipdb"]
+
+[mcp_servers.abuseipdb.env]
+ABUSEIPDB_API_KEY = "your_key_here"
+```
+
+Copy: [`examples/mcp/codex-config.toml`](examples/mcp/codex-config.toml).
+Restart Codex after saving.
+
+If `uvx` is not on the client application's `PATH`, replace `"uvx"` with its
+absolute path. On macOS or Linux, find it with `which uvx`; on Windows, use
+`where uvx`.
 
 ## Tools
 
@@ -133,39 +252,21 @@ predict limit state across requests:
 | `ABUSEIPDB_API_KEY` | required | AbuseIPDB API key |
 | `ABUSEIPDB_ALLOW_PRIVATE` | `false` | Allow private/reserved IPs for lab use |
 | `ABUSEIPDB_REQUEST_TIMEOUT` | `30` | API timeout in seconds |
-| `ABUSEIPDB_API_BASE_URL` | AbuseIPDB v2 URL | Override for tests, proxies, or a local backend |
 | `ABUSEIPDB_MAX_BULK_IPS` | `100` | Max IPs accepted per `bulk_check` call |
 | `ABUSEIPDB_ENABLE_WRITE_TOOLS` | `false` | Reserved gate for future write tools |
 
 ## Docker
 
-```bash
-docker run --rm -i -e ABUSEIPDB_API_KEY=your_key_here abuseipdb/abuseipdb-mcp:0.1.0
-```
-
-As an MCP client entry, note that `-i` is required — the server speaks stdio:
-
-```json
-{
-  "mcpServers": {
-    "abuseipdb": {
-      "command": "docker",
-      "args": [
-        "run", "--rm", "-i",
-        "-e", "ABUSEIPDB_API_KEY",
-        "abuseipdb/abuseipdb-mcp:0.1.0"
-      ],
-      "env": { "ABUSEIPDB_API_KEY": "your_key_here" }
-    }
-  }
-}
-```
-
-To build locally instead:
+No image is published yet. Only available if using git repo right now. Build and run it locally:
 
 ```bash
 docker build -t abuseipdb-mcp:local .
+docker run --rm -i -e ABUSEIPDB_API_KEY=your_key_here abuseipdb-mcp:local
 ```
+
+`-i` is required — the server communicates over stdio. When an official image
+ships, [`examples/mcp/docker.json`](examples/mcp/docker.json) has the client
+entry to use.
 
 ## Development
 
@@ -190,13 +291,13 @@ uv run pytest -q
 uv run ruff check .
 ```
 
-Protocol validation runs through the development npm package. MCP Inspector is
-interactive; the conformance suite is scriptable and runs in CI:
+`tests/test_stdio_protocol.py` drives a real subprocess over JSON-RPC, so the
+handshake and advertised tool schema are covered by `pytest`. For interactive
+inspection, MCP Inspector is available through the development npm package:
 
 ```bash
 npm install
-npm run mcp:inspector     # interactive UI
-npm run mcp:conformance   # automated protocol compliance
+npm run mcp:inspector
 ```
 
 ## Coming next
@@ -204,6 +305,7 @@ npm run mcp:conformance   # automated protocol compliance
 - `check_block` for CIDR lookups through AbuseIPDB `/check-block`.
 - `report_ip`, hidden unless `ABUSEIPDB_ENABLE_WRITE_TOOLS=true`.
 - Bounded concurrency and compact flagged-only output for `bulk_check`.
+- Published Docker image at `abuseipdb/abuseipdb-mcp`.
 - Optional hosted Streamable HTTP transport for team or remote use.
 
 Release process for maintainers: see [`RELEASING.md`](RELEASING.md).

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "abuseipdb": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-abuseipdb"
+      ],
+      "env": {
+        "ABUSEIPDB_API_KEY": "your_key_here"
+      }
+    }
+  }
+}
