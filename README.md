@@ -7,6 +7,51 @@ reputation from MCP clients such as Claude, Cursor, VS Code, Codex, and others.
 It talks to the AbuseIPDB API v2 over HTTPS and exposes the results as MCP
 tools over stdio.
 
+## Quickstart
+
+Two steps. Nothing to install — `uvx` fetches the server on demand.
+
+**1.** Get a free API key at
+[abuseipdb.com/account/api](https://www.abuseipdb.com/account/api).
+
+**2.** Run the line for your tool, with your key pasted in:
+
+```bash
+# Claude Code
+claude mcp add abuseipdb -e ABUSEIPDB_API_KEY=your_key_here -- uvx mcp-server-abuseipdb
+
+# Codex
+codex mcp add abuseipdb --env ABUSEIPDB_API_KEY=your_key_here -- uvx mcp-server-abuseipdb
+
+# VS Code (GitHub Copilot)
+code --add-mcp '{"name":"abuseipdb","command":"uvx","args":["mcp-server-abuseipdb"],"env":{"ABUSEIPDB_API_KEY":"your_key_here"}}'
+```
+
+Claude Desktop or Cursor? Paste this into your config file
+(`Settings → Developer → Edit Config` in Claude Desktop, `.cursor/mcp.json` in
+Cursor), then restart:
+
+```json
+{
+  "mcpServers": {
+    "abuseipdb": {
+      "command": "uvx",
+      "args": ["mcp-server-abuseipdb"],
+      "env": { "ABUSEIPDB_API_KEY": "your_key_here" }
+    }
+  }
+}
+```
+
+That's it. Ask your assistant *"check the reputation of 118.25.6.39"* to confirm
+it works.
+
+Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/)
+(`curl -LsSf https://astral.sh/uv/install.sh | sh`). No uv? See
+[other install methods](#other-install-methods).
+
+---
+
 Current server status: beta, stdio, read-only. Published on PyPI as
 [`mcp-server-abuseipdb`](https://pypi.org/project/mcp-server-abuseipdb/) and in
 the [MCP Registry](https://registry.modelcontextprotocol.io) as
@@ -27,34 +72,87 @@ the [MCP Registry](https://registry.modelcontextprotocol.io) as
 
 It does not submit reports or fetch blacklists yet.
 
-## Requirements
+## Other install methods
 
-- Python 3.11+
-- [uv](https://docs.astral.sh/uv/)
-- An AbuseIPDB API key
+The [Quickstart](#quickstart) uses `uvx`, which needs no install step. These are
+the alternatives. The PyPI distribution is
+[`mcp-server-abuseipdb`](https://pypi.org/project/mcp-server-abuseipdb/) and it
+provides two interchangeable commands, `mcp-server-abuseipdb` and
+`abuseipdb-mcp`.
 
-## Install
-
-The distribution on PyPI is `mcp-server-abuseipdb`. It installs two equivalent
-commands, `mcp-server-abuseipdb` and `abuseipdb-mcp` — use either. Most users do
-not need to install anything ahead of time: `uvx` fetches and runs it on demand,
-which is the form every client example below uses.
-
-Run it once by hand to confirm your key works:
-
-```bash
-ABUSEIPDB_API_KEY=your_key_here uvx mcp-server-abuseipdb
-```
-
-To keep a persistent install on `PATH` instead:
+<details>
+<summary><b>uv tool install</b> — persistent command on <code>PATH</code></summary>
 
 ```bash
 uv tool install mcp-server-abuseipdb
 ```
 
-The server uses MCP stdio. It waits for JSON-RPC on stdin and looks idle when
-started from a terminal; that is expected. Stdout is reserved for JSON-RPC
-messages, so logs go to stderr.
+Then use `"command": "mcp-server-abuseipdb"` with no `args` in your client
+config.
+</details>
+
+<details>
+<summary><b>pipx</b> — no uv required</summary>
+
+```bash
+pipx install mcp-server-abuseipdb
+pipx list          # shows the install path
+```
+
+Then in your client config use the absolute path and no `args`:
+
+```json
+{
+  "mcpServers": {
+    "abuseipdb": {
+      "command": "/home/you/.local/bin/mcp-server-abuseipdb",
+      "env": { "ABUSEIPDB_API_KEY": "your_key_here" }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>pip</b> — inside a virtual environment</summary>
+
+```bash
+python3 -m venv ~/.venvs/abuseipdb-mcp
+~/.venvs/abuseipdb-mcp/bin/pip install mcp-server-abuseipdb
+```
+
+Then use the absolute path and no `args`:
+
+```json
+{
+  "mcpServers": {
+    "abuseipdb": {
+      "command": "/home/you/.venvs/abuseipdb-mcp/bin/mcp-server-abuseipdb",
+      "env": { "ABUSEIPDB_API_KEY": "your_key_here" }
+    }
+  }
+}
+```
+</details>
+
+Use an absolute path rather than a bare command name for pip and pipx installs —
+GUI clients such as Claude Desktop often do not inherit your shell `PATH`.
+
+### Running it by hand
+
+```bash
+ABUSEIPDB_API_KEY=your_key_here uvx mcp-server-abuseipdb
+```
+
+It prints nothing and appears to hang. **That is correct** — the server speaks
+MCP over stdio and is waiting for JSON-RPC on stdin. Ctrl-C to exit. Stdout is
+reserved for protocol messages, so logs go to stderr.
+
+Without a key it exits 1 with one line on stderr:
+
+```
+ABUSEIPDB_API_KEY is not set. Add it to your MCP client env block or .env file.
+```
 
 ## MCP client setup
 
@@ -62,6 +160,14 @@ The MCP client starts this server and passes its environment variables. Put
 `ABUSEIPDB_API_KEY` in the client configuration shown below, then restart or
 reload the server from that client. Do not put the key in `args` or commit a
 real key to source control.
+
+For Claude Code, Codex, and VS Code the fastest route is the one-line command in
+the [Quickstart](#quickstart). Verify with `claude mcp list`, `codex mcp list`,
+or **MCP: List Servers** in the VS Code Command Palette; remove with
+`claude mcp remove abuseipdb` or `codex mcp remove abuseipdb`.
+
+The sections below cover per-client file locations, project-scoped setup, and
+secret handling in more detail.
 
 ### Generic `mcpServers` clients
 
