@@ -1,10 +1,10 @@
-"""FastMCP server composition for the AbuseIPDB MCP server."""
+"""MCPServer composition for the AbuseIPDB MCP server."""
 
 from __future__ import annotations
 
 import logging
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
 from abuseipdb_mcp import deps
 from abuseipdb_mcp.tools import bulk, check
@@ -23,15 +23,15 @@ INSTRUCTIONS = (
 )
 
 
-def create_server() -> FastMCP:
-    """Build the FastMCP app and register every available tool."""
-    mcp = FastMCP("abuseipdb", instructions=INSTRUCTIONS)
+def create_server() -> MCPServer:
+    """Build the MCPServer app and register every available tool."""
+    mcp = MCPServer("abuseipdb", instructions=INSTRUCTIONS)
     check.register(mcp)
     bulk.register(mcp)
     return mcp
 
 
-# Module-level instance so `uv run mcp dev` and FastMCP tooling can find it.
+# Module-level instance so `uv run mcp dev` and MCP tooling can find it.
 mcp = create_server()
 
 

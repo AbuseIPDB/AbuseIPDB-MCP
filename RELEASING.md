@@ -111,7 +111,7 @@ print('requires_dist:', d.get('requires_dist'))
 "
 ```
 
-`MARKER PRESENT` must be `True`, and `requires_dist` must show `mcp<2`.
+`MARKER PRESENT` must be `True`, and `requires_dist` must show `mcp>=2,<3`.
 
 Install it back out. `--extra-index-url` is mandatory — TestPyPI has no copy of
 `mcp`, so resolution fails without it:
@@ -123,19 +123,21 @@ rm -rf /tmp/tp && /usr/bin/python3 -m venv /tmp/tp
   --extra-index-url https://pypi.org/simple/ \
   mcp-server-abuseipdb==0.1.0.dev1
 
-/tmp/tp/bin/pip list | grep -i '^mcp '     # must be 1.x
+/tmp/tp/bin/pip list | grep -i '^mcp '     # must be 2.x
 /tmp/tp/bin/python -c "from abuseipdb_mcp.server import create_server; create_server(); print('import OK')"
 ```
 
 Use an explicit `/usr/bin/python3` if pyenv shims are on PATH.
 
-### Why the `mcp<2` check matters
+### Why the `mcp>=2,<3` check matters
 
-`mcp 2.0` renamed `mcp.server.fastmcp` to `mcp.server.mcpserver`. `uv.lock`
-pins a working version for developers but does **not** constrain end users, so
-an unbounded range ships a wheel that raises `ModuleNotFoundError` on first
-import while every test and CI job stays green. The clean-venv install above is
-the only check that catches it. CI job `package` automates the same thing.
+The server imports `mcp.server.MCPServer`, which exists only in `mcp` 2.x —
+`mcp 2.0` removed the old `mcp.server.fastmcp` module. `uv.lock` pins a working
+version for developers but does **not** constrain end users, so a range that
+drifts below 2.0 (or above 3.0, when the next major lands) ships a wheel that
+raises `ModuleNotFoundError` on first import while every test and CI job stays
+green. The clean-venv install above is the only check that catches it. CI job
+`package` automates the same thing.
 
 ## Step 2: Client smoke test
 
@@ -354,17 +356,17 @@ requires it; removing that COPY breaks the image build.
 | `Registry validation failed for package` | `mcp-name` missing from the PyPI long description, or the OCI label missing/mismatched |
 | `You do not have permission to publish this server` | authenticated GitHub account cannot act for the `AbuseIPDB` org |
 | `Invalid or expired Registry JWT token` | re-run `mcp-publisher login github` |
-| `ModuleNotFoundError: mcp.server.fastmcp` after install | `mcp` resolved to 2.x — the `<2` cap is missing from the uploaded artifact |
+| `ModuleNotFoundError: mcp.server` / `cannot import name 'MCPServer'` after install | `mcp` resolved below 2.0 — the `>=2` floor is missing from the uploaded artifact |
 | `twine upload: error: the following arguments are required: dist` | stray whitespace after a `\` line continuation split the command |
 | `NOT_FOUND` / 404 from a local backend | wrong `ABUSEIPDB_API_BASE_URL` path; the local backend serves `/api/v2/` |
 | Version already exists on upload | PyPI versions are permanent and unreusable; bump and re-cut |
 
 ## Known issues
 
-- `serverInfo.version` in the initialize response reports the MCP SDK version,
-  not this package's version. `FastMCP` in the 1.x SDK exposes no `version`
-  parameter, so there is no clean fix without dropping to the low-level server
-  API. Cosmetic; some client UIs display it.
+- `serverInfo.version` in the handshake reports an empty/SDK-derived version,
+  not this package's version. `MCPServer` accepts a `version` argument, so this
+  is now wirable without dropping to the low-level API — left unset here to keep
+  the SDK migration narrow. Cosmetic; some client UIs display it.
 - `@modelcontextprotocol/conformance` cannot test this server — its `server`
   subcommand only accepts `--url` (HTTP). Protocol coverage for stdio comes from
   `tests/test_stdio_protocol.py` instead.

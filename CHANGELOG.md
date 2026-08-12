@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Migrated from MCP Python SDK 1.x to 2.x (`mcp>=2,<3`). The removed
+  `mcp.server.fastmcp.FastMCP` is replaced by `mcp.server.MCPServer`; tool
+  registration, stdio transport, tool names, schemas, and return payloads are
+  unchanged. `ToolAnnotations` now uses snake_case constructor fields
+  (`read_only_hint`, `idempotent_hint`, `open_world_hint`); the camelCase JSON
+  sent over the wire (`readOnlyHint`, …) is preserved via field aliases.
+- The stdio protocol test now negotiates over `server/discover`, exercising the
+  modern `2026-07-28` protocol revision instead of the legacy `initialize`
+  handshake.
+
 ## [0.1.1] - 2026-08-02
 
 ### Fixed

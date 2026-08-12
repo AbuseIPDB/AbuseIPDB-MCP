@@ -22,10 +22,9 @@ classifiers = [
 ]
 dependencies = [
     "httpx>=0.28.1",
-    # Capped: mcp 2.0 removed `mcp.server.fastmcp` (renamed to
-    # `mcp.server.mcpserver`), so an unbounded range resolves to a version this
-    # server cannot import. Lift the cap only with the port to the 2.x API.
-    "mcp>=1.27.1,<2",
+    # mcp 2.0 removed `mcp.server.fastmcp`; the server now uses the 2.x
+    # `mcp.server.MCPServer` API. Pinned below 3.x pending the next major.
+    "mcp>=2,<3",
     "pydantic>=2.13.4,<3",
 ]
 
